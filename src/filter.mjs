@@ -13,9 +13,9 @@ export function validateSettings(s){
 }
 export function classify(value,lookup,s){
  const p=parts(value);if(!p)return {status:"review",region:"Unknown",reason:"Missing or invalid postcode"};
- const region=lookup.get(p.full);if(!REGIONS.includes(region))return {status:"review",region:"Unknown",reason:"Not in current reference"};
- for(const type of ["postcode","district","area"]){const r=s.overrides.find(x=>x.type===type&&x.value===p[type==="postcode"?"full":type]);if(r)return {status:r.action==="include"?"included":"excluded",region,reason:"Manual "+type+" rule"}}
- return {status:s.regions.includes(region)?"included":"excluded",region,reason:"Official region"};
+ const exactRegion=lookup.get(p.full);const btAreaOnly=!exactRegion&&p.area==="BT"&&/^BT[1-9][0-9]?[0-9][A-Z]{2}$/.test(p.full);const region=btAreaOnly?"Northern Ireland":exactRegion;if(!REGIONS.includes(region))return {status:"review",region:"Unknown",reason:"Not in current reference"};
+ for(const type of ["postcode","district","area"]){const r=s.overrides.find(x=>x.type===type&&x.value===p[type==="postcode"?"full":type]);if(r)return {status:r.action==="include"?"included":"excluded",region,reason:"Manual "+type+" rule"+(btAreaOnly?" (BT area only; existence not verified)":"")}}
+ return {status:s.regions.includes(region)?"included":"excluded",region,reason:btAreaOnly?"BT postcode area (existence not verified)":"Official region"};
 }
 export function filterRows(headers,rows,lookup,s){const indices=headers.map((h,i)=>String(h).replace(/^\uFEFF/,"").trim().toLowerCase().replace(/\s+/g," ")==="postal code"?i:-1).filter(i=>i>=0);if(indices.length!==1)throw Error("The file must contain exactly one Postal Code column.");return {headers,records:rows.map(cells=>({cells,...classify(cells[indices[0]],lookup,s)}))}}
 export const safeCsvCell=v=>/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(String(v??""))?"'"+String(v):String(v??"");

@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build": "vite build",
-    "dev": "cf dev"
+    "dev": "cf dev",
+    "build:production": "python3 scripts/prepare_reference.py --gb-only && npm run build"
   },
   "dependencies": {
     "react": "^19.0.0",

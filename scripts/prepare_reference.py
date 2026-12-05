@@ -50,8 +50,11 @@ def main():
     p.add_argument("--archive", type=pathlib.Path, help="Use a locally downloaded official ZIP instead")
     p.add_argument("--inspect-only", action="store_true", help="Validate archive layout without generating postcode data")
     p.add_argument("--licence-reviewed", action="store_true", help="Run only after the organisation has reviewed the data-use terms")
+    p.add_argument("--gb-only", action="store_true", help="Exclude Northern Ireland records; use only OGL postcode data")
     args = p.parse_args()
-    if not args.inspect_only and not args.licence_reviewed:
+    if args.gb_only and args.licence_reviewed:
+        p.error("Choose either GB-only or separately authorised UK reference")
+    if not args.inspect_only and not args.licence_reviewed and not args.gb_only:
         p.error("Organisational licence review is required before generating the lookup")
     with tempfile.TemporaryDirectory() as d:
         root = pathlib.Path(d)
@@ -68,7 +71,7 @@ def main():
             return
         csv_path = root / "national.csv"
         extract_nationwide(archive, csv_path)
-        subprocess.run([sys.executable, "scripts/build_postcodes.py", str(csv_path), RELEASE], check=True)
+        subprocess.run([sys.executable, "scripts/build_postcodes.py", str(csv_path), RELEASE] + (["--gb-only"] if args.gb_only else []), check=True)
 
 if __name__ == "__main__":
     main()
