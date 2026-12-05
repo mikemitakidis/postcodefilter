@@ -14,9 +14,11 @@ const lookup=new Map();
 for(let i=0;i<manifest.shards;i++)for(const [k,v] of Object.entries(JSON.parse(await fs.readFile(path.join(root,"reference",i+".json"),"utf8"))))lookup.set(k,v);
 assert.equal(lookup.size,manifest.count);
 assert(![...lookup.keys()].some(k=>k.startsWith("BT")));
+const validME=[...lookup].find(([k,v])=>/^ME\d/.test(k)&&v==="South East England")?.[0];assert(validME,"Active ME postcode required");
 const samples=[
  ["M1 3WB","included","North West England"],
- ["ME15 6RS","excluded","South East England"],
+ [validME,"excluded","South East England"],
+ ["ME15 6RS","review","Unknown"],
  ["EH1 2NG","included","Scotland"],
  ["SW1A 1AA","excluded","London"],
  ["BT1 5GS","included","Northern Ireland"],
@@ -46,7 +48,7 @@ const errors=[];context.on("page",p=>p.on("pageerror",e=>errors.push(String(e)))
 try{
  await page.goto(origin);
  await page.getByRole("heading",{name:"Filter bookings",exact:true}).waitFor();
- const csv="Postal Code,Name,Phone\nM1 3WB,Manchester,07123456789\nME15 6RS,Kent,07000000000\nBT1 5GS,Belfast,07000000001\ninvalid,Review row,07000000002\n";
+ const csv="Postal Code,Name,Phone\nM1 3WB,Manchester,07123456789\n"+validME+",Kent,07000000000\nBT1 5GS,Belfast,07000000001\ninvalid,Review row,07000000002\n";
  const [tab]=await Promise.all([page.waitForEvent("popup"),page.locator("input[type=file]").setInputFiles({name:"synthetic.csv",mimeType:"text/csv",buffer:Buffer.from(csv)})]);
  await tab.getByRole("heading",{name:"Filtered bookings"}).waitFor({timeout:90000});
  assert.equal(await tab.locator("tbody tr").count(),2);
