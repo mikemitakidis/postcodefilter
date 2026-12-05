@@ -69,13 +69,13 @@ try{
  await page.getByRole("button",{name:"View North West England postcodes",exact:true}).click();
  const panel=page.getByLabel("North West England postcode browser",{exact:true});
  await panel.getByLabel("Postcode detail level").waitFor({timeout:90000});
- const m=panel.getByRole("row").filter({has:panel.getByRole("button",{name:"M ›",exact:true})});
+ const m=panel.getByRole("row").filter({has:page.getByRole("button",{name:"M ›",exact:true})});
  await m.getByRole("button",{name:"M ›",exact:true}).click();
  await panel.getByLabel("Search postcode list").fill("M1");
- const m1=panel.getByRole("row").filter({has:panel.getByRole("button",{name:"M1 ›",exact:true})});
+ const m1=panel.getByRole("row").filter({has:page.getByRole("button",{name:"M1 ›",exact:true})});
  await m1.getByRole("button",{name:"M1 ›",exact:true}).click();
  await panel.getByLabel("Search postcode list").fill("M1 3WB");
- const full=panel.getByRole("row").filter({has:panel.getByRole("cell",{name:"M1 3WB",exact:true})});
+ const full=panel.getByRole("row").filter({has:page.getByRole("cell",{name:"M1 3WB",exact:true})});
  await full.getByRole("button",{name:"Exclude",exact:true}).click();
  assert(await full.getByText("Excluded",{exact:true}).isVisible());
  await page.getByRole("button",{name:"Save changes",exact:true}).click();
