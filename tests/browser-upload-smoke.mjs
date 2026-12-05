@@ -62,7 +62,7 @@ try{
  const workbook=new ExcelJS.Workbook();const sheet=workbook.addWorksheet("Bookings");sheet.addRow(["Postal Code","Phone","ID"]);sheet.addRow(["EH1 2NG","07123456789",7]);sheet.getCell("C2").numFmt="0000";
  const [excelTab]=await Promise.all([page.waitForEvent("popup"),page.locator("input[type=file]").setInputFiles({name:"synthetic.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:Buffer.from(await workbook.xlsx.writeBuffer())})]);
  await excelTab.getByRole("heading",{name:"Filtered bookings"}).waitFor({timeout:90000});
- assert(await excelTab.getByText("0007",{exact:true}).isVisible());assert(await excelTab.getByText("07123456789",{exact:true}).isVisible());assert(await excelTab.getByText("Scotland",{exact:true}).isVisible());
+ assert(await excelTab.getByText("0007",{exact:true}).isVisible());assert(await excelTab.getByText("07123456789",{exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"Scotland",exact:true}).isVisible());
  assert.deepEqual(errors,[]);
  console.log("PASS: actual postcode reference, all seven regions, CSV/XLSX upload, new results tab, search, status filters, export and leading zeroes");
 }finally{await browser.close();await new Promise(r=>server.close(r))}
