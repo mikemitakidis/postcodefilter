@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "vite": "^7.2.0",
-    "@cloudflare/vite-plugin": "beta",
-    "cf": "1.0.0-beta.13",
+    "@cloudflare/vite-plugin": "2.0.0-rc.9",
+    "cf": "1.0.0-rc.1",
     "typescript": "^5.9.0"
   },
   "overrides": {
