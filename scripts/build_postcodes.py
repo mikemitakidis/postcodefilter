@@ -1,6 +1,6 @@
 """Create protected browser lookup assets from an official ONSPD nationwide CSV.
 Review licence and attribution before use. Never commit generated data."""
-import csv, json, pathlib, sys, collections
+import csv, json, pathlib, sys, collections, re
 if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3]!="--gb-only"): raise SystemExit("Usage: python scripts/build_postcodes.py nationwide.csv YYYY-MM [--gb-only]")
 src,release=sys.argv[1:3]
 gb_only=len(sys.argv)==4
@@ -11,7 +11,12 @@ counts=collections.Counter()
 with open(src,encoding="utf-8-sig",newline="") as f:
     reader=csv.DictReader(f)
     names={n.strip().lower():n for n in reader.fieldnames or []}
-    if not {"pcds","doterm","ctry","rgn"}<=names.keys(): raise SystemExit("Expected ONSPD pcds, doterm, ctry, rgn fields")
+    for logical in ("ctry","rgn"):
+        candidates=[n for n in names if n==logical or re.fullmatch(logical+r"\d{2}cd",n)]
+        if len(candidates)!=1: raise SystemExit(f"Expected exactly one {logical} field, found {candidates}; header: {list(names)}")
+        names[logical]=names[candidates[0]]
+    if not {"pcds","doterm","ctry","rgn"}<=names.keys(): raise SystemExit(f"Expected ONSPD postcode and geography fields; header: {list(names)}")
+    print("ONSPD columns:", {k:names[k] for k in ("pcds","doterm","ctry","rgn")},flush=True)
     for row in reader:
         get=lambda n:(row[names[n]] or "").strip()
         if get("doterm"): continue
