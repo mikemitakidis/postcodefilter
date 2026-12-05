@@ -53,7 +53,7 @@ try{
  const [tab]=await Promise.all([page.waitForEvent("popup"),page.locator("input[type=file]").setInputFiles({name:"synthetic.csv",mimeType:"text/csv",buffer:Buffer.from(csv)})]);
  await tab.getByRole("heading",{name:"Filtered bookings"}).waitFor({timeout:90000});
  assert.equal(await tab.locator("tbody tr").count(),2);
- assert(await tab.getByText("07123456789",{exact:true}).isVisible());assert(await tab.getByRole("cell",{name:"Address",exact:true}).isVisible());assert(await tab.getByRole("cell",{name:"Both",exact:true}).isVisible());
+ assert(await tab.getByText("07123456789",{exact:true}).isVisible());assert(await tab.locator("tbody").getByRole("cell",{name:"Address",exact:true}).isVisible());assert(await tab.getByRole("cell",{name:"Both",exact:true}).isVisible());
  assert(await tab.getByText("BT postcode area (existence not verified)",{exact:true}).isVisible());
  await tab.getByLabel("Status").selectOption("excluded");assert(await tab.getByText("Kent",{exact:true}).isVisible());assert.equal(await tab.locator("tbody tr").count(),1);
  await tab.getByLabel("Status").selectOption("review");assert(await tab.getByText("Review row",{exact:true}).isVisible());assert(await tab.getByRole("cell",{name:"Conflict",exact:true}).isVisible());assert.equal(await tab.locator("tbody tr").count(),2);
@@ -63,7 +63,7 @@ try{
  const workbook=new ExcelJS.Workbook();const sheet=workbook.addWorksheet("Bookings");sheet.addRow(["Postal Code","Phone","ID","Address Line 1"]);sheet.addRow(["invalid","07123456789",7,"Edinburgh EH1 2NG"]);sheet.getCell("C2").numFmt="0000";
  const [excelTab]=await Promise.all([page.waitForEvent("popup"),page.locator("input[type=file]").setInputFiles({name:"synthetic.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:Buffer.from(await workbook.xlsx.writeBuffer())})]);
  await excelTab.getByRole("heading",{name:"Filtered bookings"}).waitFor({timeout:90000});
- assert(await excelTab.getByText("0007",{exact:true}).isVisible());assert(await excelTab.getByText("07123456789",{exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"Scotland",exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"Address",exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"EH1 2NG",exact:true}).isVisible());console.log("PASS postcode source and conflicts in real browser CSV/XLSX upload");
+ assert(await excelTab.getByText("0007",{exact:true}).isVisible());assert(await excelTab.getByText("07123456789",{exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"Scotland",exact:true}).isVisible());assert(await excelTab.locator("tbody").getByRole("cell",{name:"Address",exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"EH1 2NG",exact:true}).isVisible());console.log("PASS postcode source and conflicts in real browser CSV/XLSX upload");
 
  await page.getByRole("button",{name:"Postcodes",exact:true}).click();
  await page.getByRole("button",{name:"View North West England postcodes",exact:true}).click();
