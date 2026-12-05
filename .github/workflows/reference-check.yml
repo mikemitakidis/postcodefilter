@@ -1,0 +1,16 @@
+name: Verify official reference archive
+on:
+  push:
+    branches: [development/v2]
+    paths: [scripts/prepare_reference.py, scripts/build_postcodes.py, .github/workflows/reference-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/prepare_reference.py --gb-only
+      - run: python3 -c 'import json; m=json.load(open("public/reference/manifest.json")); assert m["coverage"]=="GB" and m["count"]>1000000; print(m)'
