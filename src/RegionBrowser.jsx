@@ -1,0 +1,36 @@
+import React,{useEffect,useMemo,useState} from "react";
+import {normalize,parts,ruleKey,ruleIndex} from "./filter.mjs";
+import {catalogRows,displayCode,filterCatalog,regionEntries,setRegionRule} from "./region-catalog.mjs";
+const PAGE=50;
+export default function RegionBrowser({region,loadReference,settings,onChange,admin,busy,onClose}){
+ const [entries,setEntries]=useState(null),[error,setError]=useState(""),[level,setLevel]=useState("area"),[query,setQuery]=useState(""),[parent,setParent]=useState(null),[page,setPage]=useState(0),[filter,setFilter]=useState("all"),[addCode,setAddCode]=useState(""),[addAction,setAddAction]=useState("include");
+ const ni=region==="Northern Ireland";
+ useEffect(()=>{let active=true;if(!ni)loadReference().then(lookup=>{if(active)setEntries(regionEntries(lookup,region))}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[region,loadReference,ni]);
+ const rows=useMemo(()=>entries?catalogRows(entries,region,settings,level):[],[entries,region,settings,level]);
+ const index=useMemo(()=>ruleIndex(settings),[settings]);
+ const matching=useMemo(()=>filterCatalog(rows,query,parent).filter(r=>filter==="all"||(filter==="included"?r.included===r.total:filter==="excluded"?r.included===0:r.included>0&&r.included<r.total)),[rows,query,parent,filter]);
+ const last=Math.max(0,Math.ceil(matching.length/PAGE)-1), current=Math.min(page,last), shown=matching.slice(current*PAGE,(current+1)*PAGE);
+ const included=useMemo(()=>rows.reduce((n,r)=>n+r.included,0),[rows]);
+ const direct=(type,code)=>index.get(ruleKey(type,code,region));
+ function change(type,code,action){setError("");try{onChange(setRegionRule(settings,region,type,code,action))}catch(e){setError(e.message||"Unable to change rule")}}
+ function add(e){e.preventDefault();setError("");const code=normalize(addCode);
+  if(!rows.some(r=>r.code===code)){setError("Choose a code from this region's official list. Unknown postcodes must be reviewed.");return}
+  change(level,code,addAction);setQuery(code);setParent(null);setFilter("all");setPage(0);setAddCode("");
+ }
+ function chooseLevel(v){setLevel(v);setQuery("");setParent(null);setFilter("all");setPage(0)}
+ function drill(row){setParent({type:level,code:row.code});setLevel(level==="area"?"district":"postcode");setQuery("");setFilter("all");setPage(0)}
+ function controls(type,code){const r=direct(type,code);return admin?<div className="catalog-actions"><button type="button" disabled={busy||r?.action==="include"} onClick={()=>change(type,code,"include")}>Include</button><button type="button" className="exclude" disabled={busy||r?.action==="exclude"} onClick={()=>change(type,code,"exclude")}>Exclude</button>{r&&<button type="button" disabled={busy} onClick={()=>change(type,code,null)}>Reset rule</button>}</div>:null}
+ const btRules=settings.overrides.filter(r=>(!r.region||r.region===region)&&(r.type==="area"?normalize(r.value)==="BT":normalize(r.value).startsWith("BT")));
+ return <div className="region-browser" aria-label={region+" postcode browser"}>
+ <div className="catalog-heading"><div><h2>{region} — postcodes</h2><p className="muted">Changes here are specific to this region. Save changes below to apply them to future bookings.</p></div><button type="button" onClick={onClose}>Close</button></div>
+ {error&&<p role="alert" className="error">{error}</p>}
+ {ni?<><p>Northern Ireland is matched using the BT area rule. An official list of individual BT postcodes is not included, so individual existence and counts cannot be verified.</p><div className="catalog-bt"><strong>BT</strong><span>Area default: {direct("area","BT")?.action||index.get(ruleKey("area","BT"))?.action||(settings.regions.includes(region)?"include":"exclude")}</span>{controls("area","BT")}</div>{btRules.some(r=>r.type!=="area")&&<p className="muted">Existing BT district and full-postcode overrides are shown in Manual overrides below.</p>}<p className="muted">To add or edit a specific BT district or full postcode, use Manual overrides and select Northern Ireland.</p></>:!entries?<p role="status">{error?"Reference unavailable. Close and reopen to retry.":"Loading official postcode list…"}</p>:<>
+ <p className="catalog-summary"><strong>{entries.length.toLocaleString("en-GB")}</strong> active postcodes · <strong>{included.toLocaleString("en-GB")}</strong> included · {(entries.length-included).toLocaleString("en-GB")} excluded</p>
+ <div className="rule catalog-toolbar"><label>View <select aria-label="Postcode detail level" value={level} onChange={e=>chooseLevel(e.target.value)}><option value="area">Postcode areas (M)</option><option value="district">Postcode districts (M1)</option><option value="postcode">Full postcodes (M1 3WB)</option></select></label><input aria-label="Search postcode list" placeholder="Search postcodes" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/><select aria-label="Postcode inclusion status" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0)}}><option value="all">All statuses</option><option value="included">Included</option><option value="excluded">Excluded</option><option value="mixed">Mixed</option></select></div>
+ {parent&&<button type="button" onClick={()=>chooseLevel(parent.type)}>← All {parent.type==="area"?"areas":"districts"} (viewing {parent.code})</button>}
+ <p className="muted">Areas and districts may contain mixed results. More specific rules take priority; a regional rule wins over a global rule at the same level. Exclude removes a code from matching without deleting the official reference.</p>
+ {admin&&<form className="rule" onSubmit={add}><input aria-label="Add postcode rule in region" placeholder={level==="area"?"e.g. M":level==="district"?"e.g. M1":"e.g. M1 3WB"} value={addCode} onChange={e=>setAddCode(e.target.value)}/><select aria-label="New regional rule action" value={addAction} onChange={e=>setAddAction(e.target.value)}><option value="include">Include</option><option value="exclude">Exclude</option></select><button disabled={busy||!addCode.trim()}>Add / edit rule</button></form>}
+ <div className="table catalog-table"><table><thead><tr><th>Postcode {level==="postcode"?"":level}</th><th>Included / total</th><th>Effective status</th><th>Rule</th>{admin&&<th>Actions</th>}</tr></thead><tbody>{shown.map(r=>{const state=r.included===0?"Excluded":r.included===r.total?"Included":"Mixed",rule=direct(level,r.code),global=index.get(ruleKey(level,r.code));return <tr key={r.code}><td>{level==="postcode"?displayCode(r.code,level):<button type="button" className="catalog-link" onClick={()=>drill(r)}>{r.code} ›</button>}</td><td>{r.included.toLocaleString("en-GB")} / {r.total.toLocaleString("en-GB")}</td><td><span className={"catalog-status "+state.toLowerCase()}>{state}</span></td><td>{rule?"Regional: "+rule.action:global?"Global: "+global.action:"Inherited"}</td>{admin&&<td>{controls(level,r.code)}</td>}</tr>})}</tbody></table>{!shown.length&&<p className="muted">No matching postcodes.</p>}</div>
+ <div className="rule"><button type="button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><span>{matching.length.toLocaleString("en-GB")} results · Page {current+1} of {last+1}</span><button type="button" disabled={current>=last} onClick={()=>setPage(current+1)}>Next</button></div>
+ </>}</div>;
+}

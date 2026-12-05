@@ -18,3 +18,6 @@ Private internal booking tool, development branch. No actual booking files or pr
 7. Confirm organisational approval before using real booking records. Great Britain reference is used under OGL; do not enable a Northern Ireland reference without separate licence review. No billing upgrades or custom domain required.
 
 Results are only kept in memory; refresh clears the results tab. Revoking access blocks new requests; already exported or viewed data cannot be recalled. The reference is loaded independently of booking contents. No booking rows are sent to the server. The first reference load may take time. The source is currently not deployed or independently security-reviewed.
+
+## Region postcode browser
+The information icon beside each region opens a searchable area, district or full-postcode list with effective inclusion counts and paginated results. Regional overrides apply only to that region; global overrides remain supported, with region-specific rules winning at the same specificity. Exclude changes the filter, not the official dataset. Reset removes the regional override. Northern Ireland remains BT-area only and has no official full-postcode list. Save changes to persist edits in D1.

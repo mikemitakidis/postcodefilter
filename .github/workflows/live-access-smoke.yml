@@ -33,5 +33,5 @@ jobs:
           check /api/admin
           check /reference/manifest.json
           check /reference/0.json
-          check /assets/index-BOQlVx16.js
+          # asset names vary across builds; protected manifest and routes checked above
           check /api/session -H 'cf-access-authenticated-user-email: forged@example.invalid' -H 'cf-access-jwt-assertion: invalid'

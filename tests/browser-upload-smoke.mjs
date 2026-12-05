@@ -34,6 +34,7 @@ const security="default-src 'self'; script-src 'self'; style-src 'self'; connect
 const server=http.createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,"http://127.0.0.1");const p=url.pathname;
+ if(p==="/api/settings"&&req.method==="POST"){let body="";for await(const chunk of req)body+=chunk;const data=JSON.parse(body);assert.equal(data.version,session.version);session.settings=data.settings;session.version++;res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({settings:session.settings,version:session.version}));return}
  if(p==="/api/session"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify(session));return}
  if(p==="/api/admin"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({users:[],audit:[]}));return}
  if(p.startsWith("/api/")){res.writeHead(404);res.end();return}
@@ -63,6 +64,40 @@ try{
  const [excelTab]=await Promise.all([page.waitForEvent("popup"),page.locator("input[type=file]").setInputFiles({name:"synthetic.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:Buffer.from(await workbook.xlsx.writeBuffer())})]);
  await excelTab.getByRole("heading",{name:"Filtered bookings"}).waitFor({timeout:90000});
  assert(await excelTab.getByText("0007",{exact:true}).isVisible());assert(await excelTab.getByText("07123456789",{exact:true}).isVisible());assert(await excelTab.getByRole("cell",{name:"Scotland",exact:true}).isVisible());
+
+ await page.getByRole("button",{name:"Postcodes",exact:true}).click();
+ await page.getByRole("button",{name:"View North West England postcodes",exact:true}).click();
+ const panel=page.getByLabel("North West England postcode browser",{exact:true});
+ await panel.getByLabel("Postcode detail level").waitFor({timeout:90000});
+ const m=panel.getByRole("row").filter({has:panel.getByRole("button",{name:"M ›",exact:true})});
+ await m.getByRole("button",{name:"M ›",exact:true}).click();
+ await panel.getByLabel("Search postcode list").fill("M1");
+ const m1=panel.getByRole("row").filter({has:panel.getByRole("button",{name:"M1 ›",exact:true})});
+ await m1.getByRole("button",{name:"M1 ›",exact:true}).click();
+ await panel.getByLabel("Search postcode list").fill("M1 3WB");
+ const full=panel.getByRole("row").filter({has:panel.getByRole("cell",{name:"M1 3WB",exact:true})});
+ await full.getByRole("button",{name:"Exclude",exact:true}).click();
+ assert(await full.getByText("Excluded",{exact:true}).isVisible());
+ await page.getByRole("button",{name:"Save changes",exact:true}).click();
+ await page.getByText("Changes saved.",{exact:true}).waitFor();
+ assert.deepEqual(session.settings.overrides,[{type:"postcode",value:"M13WB",action:"exclude",region:"North West England"}]);
+ await page.reload();
+ await page.getByRole("button",{name:"Postcodes",exact:true}).click();
+ await page.getByRole("button",{name:"View North West England postcodes",exact:true}).click();
+ await panel.getByLabel("Postcode detail level").selectOption("postcode");
+ await panel.getByLabel("Search postcode list").fill("M1 3WB");
+ await full.getByRole("button",{name:"Include",exact:true}).click();
+ assert(await full.getByText("Included",{exact:true}).isVisible());
+ await page.getByRole("button",{name:"Save changes",exact:true}).click();
+ await page.getByText("Changes saved.",{exact:true}).waitFor();
+ assert.equal(session.settings.overrides[0].action,"include");
+ await full.getByRole("button",{name:"Reset rule",exact:true}).click();
+ await page.getByRole("button",{name:"Save changes",exact:true}).click();
+ await page.getByText("Changes saved.",{exact:true}).waitFor();
+ assert.deepEqual(session.settings.overrides,[]);
+ await page.getByRole("button",{name:"View Northern Ireland postcodes",exact:true}).click();
+ await page.getByText("Northern Ireland is matched using the BT area rule.",{exact:false}).waitFor();
+ console.log("PASS regional browser: area/district/full drilldown, exclude, save, reload, edit, reset, BT notice");
  assert.deepEqual(errors,[]);
  console.log("PASS: actual postcode reference, all seven regions, CSV/XLSX upload, new results tab, search, status filters, export and leading zeroes");
 }finally{await browser.close();await new Promise(r=>server.close(r))}
