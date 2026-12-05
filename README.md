@@ -24,3 +24,5 @@ The information icon beside each region opens a searchable area, district or ful
 
 ## Address fallback
 Recognized postal-code and address columns (including common numbered address lines) are scanned for full postcode tokens. A single valid candidate is classified using the existing reference and override rules. Different valid candidates are sent to Review, including when both would match the same region. Unknown candidates do not override a single valid candidate. Results display the matched postcode and its source; exports retain the original input columns. No booking data is transmitted or stored. Northern Ireland still uses unverified BT-area matching. Review actual booking headers before expanding the allowlist.
+
+Approved users may edit shared postcode settings; the server validates every write, checks the current settings version, and records the verified actor in the audit. Only the superadmin may approve/revoke users or view the administrative audit.

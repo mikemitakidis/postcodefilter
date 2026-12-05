@@ -29,7 +29,7 @@ export default {async fetch(req,env){
  return new Response(res.body,{status:res.status,headers});
  }
  if(req.method==="GET"&&url.pathname==="/api/session")return json({user,...await getSettings(env.DB)});
- if(!user.admin)return json({error:"Administrator only"},403);
+ if(!user.admin&&url.pathname!=="/api/settings")return json({error:"Administrator only"},403);
  if(req.method==="GET"&&url.pathname==="/api/admin"){
  const [users,audit]=await Promise.all([env.DB.prepare("SELECT email,added_at FROM approved_users ORDER BY email").all(),env.DB.prepare("SELECT actor,action,detail,created_at FROM audit ORDER BY id DESC LIMIT 100").all()]);
  return json({users:users.results,audit:audit.results});
