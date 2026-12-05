@@ -19,5 +19,8 @@
     "@cloudflare/vite-plugin": "beta",
     "cf": "1.0.0-beta.13",
     "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
   }
 }
