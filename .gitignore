@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.cloudflare/
+.dev.vars*
+.env*
+public/reference/
+*.csv
+*.xlsx
+*.xls

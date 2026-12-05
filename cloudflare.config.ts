@@ -1,0 +1,2 @@
+import { defineConfig, bindings } from "cf/config";
+export default defineConfig({worker:{name:"postcode-filter",entrypoint:"./src/worker.js",compatibilityDate:"2026-12-05",assets:{runWorkerFirst:true,notFoundHandling:"single-page-application"},env:{ASSETS:bindings.assets(),DB:bindings.d1({name:"postcode-filter"}),SUPERADMIN_EMAIL:bindings.secret(),ACCESS_ISSUER:bindings.secret(),ACCESS_AUD:bindings.secret()}}});

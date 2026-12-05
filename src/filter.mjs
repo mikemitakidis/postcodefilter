@@ -1,0 +1,21 @@
+export const REGIONS=["North East England","North West England","Yorkshire and the Humber","East Midlands","West Midlands","Scotland","Northern Ireland","East of England","London","South East England","South West England","Wales","Other"];
+export const DEFAULT_SETTINGS={regions:REGIONS.slice(0,7),overrides:[]};
+export const normalize=v=>String(v??"").toUpperCase().replace(/\s+/g,"");
+export function parts(value){const full=normalize(value);const m=/^([A-Z]{1,2})([0-9][0-9A-Z]?)([0-9][A-Z]{2})$/.exec(full);return m?{full,area:m[1],district:m[1]+m[2]}:null}
+export function validateSettings(s){
+ if(!s||!Array.isArray(s.regions)||!Array.isArray(s.overrides)||s.overrides.length>500||s.regions.some(r=>!REGIONS.includes(r)))throw Error("Invalid settings");
+ const seen=new Set();const overrides=s.overrides.map(r=>{
+ const value=normalize(r.value),key=r.type+":"+value;
+ const valid=r.type==="area"?/^[A-Z]{1,2}$/.test(value):r.type==="district"?/^[A-Z]{1,2}[0-9][0-9A-Z]?$/.test(value):r.type==="postcode"?!!parts(value):false;
+ if(!valid||!["include","exclude"].includes(r.action)||seen.has(key))throw Error("Invalid or duplicate rule");
+ seen.add(key);return {type:r.type,value,action:r.action}});
+ return {regions:[...new Set(s.regions)],overrides};
+}
+export function classify(value,lookup,s){
+ const p=parts(value);if(!p)return {status:"review",region:"Unknown",reason:"Missing or invalid postcode"};
+ const region=lookup.get(p.full);if(!REGIONS.includes(region))return {status:"review",region:"Unknown",reason:"Not in current reference"};
+ for(const type of ["postcode","district","area"]){const r=s.overrides.find(x=>x.type===type&&x.value===p[type==="postcode"?"full":type]);if(r)return {status:r.action==="include"?"included":"excluded",region,reason:"Manual "+type+" rule"}}
+ return {status:s.regions.includes(region)?"included":"excluded",region,reason:"Official region"};
+}
+export function filterRows(headers,rows,lookup,s){const indices=headers.map((h,i)=>String(h).replace(/^\uFEFF/,"").trim().toLowerCase().replace(/\s+/g," ")==="postal code"?i:-1).filter(i=>i>=0);if(indices.length!==1)throw Error("The file must contain exactly one Postal Code column.");return {headers,records:rows.map(cells=>({cells,...classify(cells[indices[0]],lookup,s)}))}}
+export const safeCsvCell=v=>/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(String(v??""))?"'"+String(v):String(v??"");
