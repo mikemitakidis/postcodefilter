@@ -20,5 +20,47 @@ export function classify(value,lookup,s,index=ruleIndex(s)){
  const r=effectiveRule(p,region,index);if(r)return {status:r.action==="include"?"included":"excluded",region,reason:"Manual "+r.type+" rule"+(btAreaOnly?" (BT area only; existence not verified)":"")};
  return {status:s.regions.includes(region)?"included":"excluded",region,reason:btAreaOnly?"BT postcode area (existence not verified)":"Official region"};
 }
-export function filterRows(headers,rows,lookup,s){const indices=headers.map((h,i)=>String(h).replace(/^\uFEFF/,"").trim().toLowerCase().replace(/\s+/g," ")==="postal code"?i:-1).filter(i=>i>=0);if(indices.length!==1)throw Error("The file must contain exactly one Postal Code column.");const index=ruleIndex(s);return {headers,records:rows.map(cells=>({cells,...classify(cells[indices[0]],lookup,s,index)}))}}
+// Header names are deliberately allowlisted: never scan arbitrary customer fields.
+const headerKey=h=>String(h??"").replace(/^\uFEFF/,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const POSTCODE_HEADERS=new Set(["postalcode","postcode","zip","zipcode","postzip","postcodezip","zippostalcode","postalzipcode","postalcodezip","addresspostcode","addresspostalcode","customerpostcode","customerpostalcode","bookingpostcode","bookingpostalcode","propertypostcode","propertypostalcode"]);
+const ADDRESS_HEADERS=new Set(["address","addresses","fulladdress","streetaddress","addressstreet","street","addressline","addresslines","customeraddress","bookingaddress","propertyaddress","serviceaddress","installationaddress","jobaddress","siteaddress","locationaddress","deliveryaddress","homeaddress","residentialaddress"]);
+export function detectPostcodeColumns(headers){
+ const postal=[],address=[];
+ headers.forEach((h,i)=>{
+  const key=headerKey(h);
+  if(POSTCODE_HEADERS.has(key))postal.push(i);
+  else if(ADDRESS_HEADERS.has(key)||/^(?:(?:customer|booking|property|service|installation|job|site|location|delivery|home|residential|street)?address(?:line)?[1-5]|line[1-5]address)$/.test(key))address.push(i);
+ });
+ if(!postal.length&&!address.length)throw Error("No recognized Postal Code or Address column. Check the file headers.");
+ return {postal,address};
+}
+// Require full UK-style tokens, not arbitrary prefixes or embedded ID fragments.
+export function extractPostcodeCandidates(value){
+ const text=String(value??"").toUpperCase();
+ const found=text.matchAll(/(?<![A-Z0-9])[A-Z]{1,2}[0-9][0-9A-Z]?\s*[0-9][A-Z]{2}(?![A-Z0-9])/g);
+ return [...new Set([...found].map(m=>normalize(m[0])))];
+}
+const formatPostcode=p=>p.slice(0,-3)+" "+p.slice(-3);
+function rowCandidates(cells,indices){
+ const codes=new Set();
+ for(const i of indices)for(const p of extractPostcodeCandidates(cells[i]))codes.add(p);
+ return codes;
+}
+export function resolveBookingPostcode(cells,columns,lookup,s,index=ruleIndex(s)){
+ const postal=rowCandidates(cells,columns.postal),address=rowCandidates(cells,columns.address);
+ const all=[...new Set([...postal,...address])];
+ const valid=all.map(p=>({p,...classify(p,lookup,s,index)})).filter(r=>r.status!=="review");
+ const display=all.map(formatPostcode).join(" / ");
+ if(valid.length>1)return {status:"review",region:"Unknown",reason:"Conflicting or multiple valid postcodes",matchedPostcode:display,postcodeSource:"Conflict"};
+ if(valid.length===1){
+  const {p,...result}=valid[0];
+  const inPostal=postal.has(p),inAddress=address.has(p);
+  return {...result,matchedPostcode:formatPostcode(p),postcodeSource:inPostal&&inAddress?"Both":inPostal?"Postal Code":"Address"};
+ }
+ return {status:"review",region:"Unknown",reason:all.length?"Postcode not in current reference":"Missing or invalid postcode",matchedPostcode:display,postcodeSource:postal.size&&address.size?"Both":postal.size?"Postal Code":address.size?"Address":"Not found"};
+}
+export function filterRows(headers,rows,lookup,s){
+ const columns=detectPostcodeColumns(headers),index=ruleIndex(s);
+ return {headers,records:rows.map(cells=>({cells,...resolveBookingPostcode(cells,columns,lookup,s,index)}))};
+}
 export const safeCsvCell=v=>/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(String(v??""))?"'"+String(v):String(v??"");

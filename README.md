@@ -21,3 +21,6 @@ Results are only kept in memory; refresh clears the results tab. Revoking access
 
 ## Region postcode browser
 The information icon beside each region opens a searchable area, district or full-postcode list with effective inclusion counts and paginated results. Regional overrides apply only to that region; global overrides remain supported, with region-specific rules winning at the same specificity. Exclude changes the filter, not the official dataset. Reset removes the regional override. Northern Ireland remains BT-area only and has no official full-postcode list. Save changes to persist edits in D1.
+
+## Address fallback
+Recognized postal-code and address columns (including common numbered address lines) are scanned for full postcode tokens. A single valid candidate is classified using the existing reference and override rules. Different valid candidates are sent to Review, including when both would match the same region. Unknown candidates do not override a single valid candidate. Results display the matched postcode and its source; exports retain the original input columns. No booking data is transmitted or stored. Northern Ireland still uses unverified BT-area matching. Review actual booking headers before expanding the allowlist.
